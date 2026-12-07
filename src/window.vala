@@ -1,4 +1,4 @@
-using Gtk;
+using Sit;
 using Singularity;
 using Singularity.Widgets;
 
@@ -16,7 +16,7 @@ namespace Singularity.Apps {
 
         // Static page layouts declared in ui/pages.vetro; behaviour (dynamic
         // population, signals) is wired in the matching build_* method.
-        private Gtk.Builder _pages;
+        private Sit.Builder _pages;
 
         // Groups: name -> (icon, builder delegate)
         private struct Group {
@@ -24,7 +24,7 @@ namespace Singularity.Apps {
             public string icon;
         }
 
-        public DemoWindow(Gtk.Application app) {
+        public DemoWindow(Sit.Application app) {
             Object(application: app);
             set_title(_("libsingularity Demo"));
             set_default_size(1000, 680);
@@ -54,7 +54,7 @@ namespace Singularity.Apps {
                 }
             });
 
-            _pages = new Gtk.Builder.from_resource("/dev/sinty/demo/ui/pages.ui");
+            _pages = new Sit.Builder.from_resource("/dev/sinty/demo/ui/pages.ui");
 
             // Register all widget groups
             add_group("Welcome",           "go-home-symbolic",                   build_welcome_page);
@@ -535,7 +535,7 @@ namespace Singularity.Apps {
         private void kr_log(string line) {
             if (_kr_log == null) return;
             var buf = _kr_log.buffer;
-            Gtk.TextIter end;
+            Sit.TextIter end;
             buf.get_end_iter(out end);
             buf.insert(ref end, line + "\n", -1);
             buf.get_end_iter(out end);
@@ -543,10 +543,10 @@ namespace Singularity.Apps {
         }
 
         // OverlaySearch: floating spotlight / palette card, added as a
-        // Gtk.Overlay child so it floats above the page content.
+        // Sit.Overlay child so it floats above the page content.
         private OverlaySearch? _demo_overlay = null;
         // OverlaySearch: page content in ui/pages.vetro; the floating card is
-        // added as a Gtk.Overlay child here so it floats above the content.
+        // added as a Sit.Overlay child here so it floats above the content.
         private Widget build_overlay_search() {
             var content = (Widget) _pages.get_object("overlay_search_content");
             var btn = (Button) _pages.get_object("overlay_search_btn");
@@ -565,7 +565,7 @@ namespace Singularity.Apps {
 
             btn.clicked.connect(() => _demo_overlay.open());
 
-            var page_overlay = new Gtk.Overlay();
+            var page_overlay = new Sit.Overlay();
             page_overlay.set_child(content);
             page_overlay.add_overlay(_demo_overlay);
             return page_overlay;
@@ -578,7 +578,7 @@ namespace Singularity.Apps {
             car.set_size_request(-1, 240);
             string[] hues = { "#E36464", "#64C4E3", "#A2E364", "#E3C264" };
             for (int i = 0; i < hues.length; i++) {
-                var page = new Gtk.Box(Orientation.VERTICAL, 0);
+                var page = new Sit.Box(Orientation.VERTICAL, 0);
                 page.hexpand = true; page.vexpand = true;
                 page.halign = Align.FILL; page.valign = Align.FILL;
                 var l = new Label(_("Page %d").printf(i + 1));
@@ -589,7 +589,7 @@ namespace Singularity.Apps {
                     css.load_from_string(".carousel-demo-%d { background-color: %s; border-radius: 12px; padding: 24px; color: white; }"
                         .printf(i, hues[i]));
                     page.add_css_class("carousel-demo-%d".printf(i));
-                    page.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+                    page.get_style_context().add_provider(css, Sit.STYLE_PROVIDER_PRIORITY_APPLICATION);
                 } catch {}
                 car.append_page(page);
             }
