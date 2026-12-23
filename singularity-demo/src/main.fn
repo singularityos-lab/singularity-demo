@@ -1,0 +1,20 @@
+package main
+
+import sinty
+import sinty.i18n as i18n
+import std.text
+import texts
+
+fn tr(message String) String { i18n.TrIn("singularity-demo", message) }
+
+fn main(args [String]) i32 {
+    var arguments = texts.NewList()
+    arguments.Append("singularity-demo")
+    var at usize = 0
+    while at < len(args) {
+        arguments.Append(text.Copy(args[at]))
+        at += 1
+    }
+    i18n.SetLocale("singularity-demo", i18n.ProgramLocaleDirectory())
+    runDemoApp(arguments)
+}

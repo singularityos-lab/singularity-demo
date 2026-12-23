@@ -9,10 +9,9 @@ Sample app for the Singularity Desktop, useful as a template and integration tes
 ## Requirements
 
 - [Meson](https://mesonbuild.com/) >= 0.59
-- [Vala](https://vala.dev/) compiler
-- GTK4
-- libgee-0.8
-- [libsingularity](https://github.com/singularityos-lab/libsingularity)
+- [Foundation](https://github.com/mirkobrombin/foundation) compiler
+- [SIT](https://github.com/singularityos-lab/sit)
+- [libsinty](https://github.com/singularityos-lab/libsinty)
 
 ## Build & Install
 

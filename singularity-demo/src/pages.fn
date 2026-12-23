@@ -1,0 +1,145 @@
+package main
+
+import sinty
+import sit
+
+/// A page of the demo: a scroller with a titled column.
+struct demoPage {
+    Root sit.ScrolledWindow
+    Column sit.Box
+}
+
+fn pageMargins(widget sit.Widget, bottom i32) void {
+    widget.SetMarginTop(24)
+    widget.SetMarginBottom(bottom)
+    widget.SetMarginStart(24)
+    widget.SetMarginEnd(24)
+}
+
+fn pageScroller(child sit.Widget) sit.ScrolledWindow {
+    const root = sit.NewScrolledWindow()
+    root.SetPolicy(.Never, .Automatic)
+    root.SetHexpand(true)
+    root.SetVexpand(true)
+    root.SetChild(child)
+    root
+}
+
+fn pageTitle(title String, below i32) sit.Label {
+    const label = sit.NewLabel(title)
+    label.SetHalign(.Start)
+    label.SetMarginBottom(below)
+    label.AddCssClass("title-2")
+    label
+}
+
+fn newPage(title String, spacing i32, below i32) demoPage {
+    const outer = sit.NewBox(.Vertical, 0)
+    outer.SetHexpand(true)
+    outer.SetValign(.Start)
+    pageMargins(outer, 32)
+    const column = sit.NewBox(.Vertical, spacing)
+    column.Append(pageTitle(title, below))
+    outer.Append(column)
+    demoPage { Root = pageScroller(outer) Column = column }
+}
+
+fn startLabel(value String, above i32) sit.Label {
+    const label = sit.NewLabel(value)
+    label.SetHalign(.Start)
+    label.SetMarginTop(above)
+    label
+}
+
+fn wrappedLabel(value String, above i32) sit.Label {
+    const label = startLabel(value, above)
+    label.SetWrap(true)
+    label
+}
+
+fn suggestedButton(label String) sit.Button {
+    const button = sit.NewButtonWithLabel(label)
+    button.SetHalign(.Start)
+    button.AddCssClass("suggested-action")
+    button
+}
+
+fn controlRow(page demoPage, label String, control sit.Widget) void {
+    const row = sit.NewBox(.Horizontal, 12)
+    const caption = startLabel(label, 0)
+    caption.SetWidthChars(18)
+    row.Append(caption)
+    row.Append(control)
+    page.Column.Append(row)
+}
+
+fn buildControls() sit.WidgetRef {
+    const page = newPage("Controls", 24, 0)
+    controlRow(page, tr("IconButton:"), sinty.NewIconButton("folder-symbolic", "", 16).Button)
+    controlRow(page, tr("CircularButton:"), sinty.NewCircularButton("starred-symbolic", "", 16).Button)
+    controlRow(page, tr("CloseButton:"), sinty.NewCloseButton().Button)
+    controlRow(page, tr("ColorPickerButton:"), sinty.NewColorPickerButton(sinty.Rgba(1.0, 0.0, 0.0, 1.0)).Button)
+    controlRow(page, tr("QuickSettingTile:"), sinty.NewQuickSettingTile("Wi-Fi", "network-wireless-symbolic", false).Button)
+    const search = sinty.NewSearchEntry("Search…")
+    search.Root.SetHexpand(true)
+    controlRow(page, tr("SearchEntry:"), search.Root)
+    const segment = sinty.NewSegmentedControl()
+    segment.AddOption("list", "List")
+    segment.AddOption("grid", "Grid")
+    segment.AddOption("columns", "Columns")
+    controlRow(page, tr("SegmentedControl:"), segment.Root)
+    page.Root.AsWidget()
+}
+
+fn buildPreferencesGroup() sit.WidgetRef {
+    const page = newPage("PreferencesGroup", 16, 0)
+    const first = sinty.NewPreferencesGroup("Group with header suffix")
+    const add = sit.NewButtonFromIconName("list-add-symbolic")
+    add.AddCssClass("flat")
+    first.AddHeaderSuffix(add)
+    first.AddRow(sinty.NewActionRow(tr("Item one"), tr("subtitle here")).AsWidget())
+    first.AddRow(sinty.NewSwitchRow(tr("Item two"), "", false).AsWidget())
+    page.Column.Append(first.AsWidget())
+    const second = sinty.NewDescribedPreferencesGroup("Group with description", "Optional subtitle below the title")
+    second.AddRow(sinty.NewEntryRow("Name", "").AsWidget())
+    second.AddRow(sinty.NewEntryRow("Value", "").AsWidget())
+    page.Column.Append(second.AsWidget())
+    page.Root.AsWidget()
+}
+
+fn buildNavigation() sit.WidgetRef {
+    const page = newPage("Navigation", 16, 0)
+    page.Column.Append(startLabel(tr("SidebarSectionLabel:"), 0))
+    page.Column.Append(sinty.NewSidebarSectionLabel("Section Header"))
+    page.Column.Append(startLabel(tr("MenuRow:"), 12))
+    const row = sinty.NewMenuRow("Open folder", "folder-symbolic")
+    row.Button.AddCssClass("card")
+    page.Column.Append(row.Button)
+    page.Root.AsWidget()
+}
+
+fn buildStatusPage() sit.WidgetRef {
+    const page = newPage("StatusPage", 24, 0)
+    page.Column.Append(sinty.NewStatusPage("folder-symbolic", tr("No Files Found"),
+        tr("Try a different search or create a new file.")).Root)
+    page.Root.AsWidget()
+}
+
+fn buildWindowInfo() sit.WidgetRef {
+    const page = newPage("Singularity.Widgets.Window", 16, 16)
+    const label = wrappedLabel(tr("Singularity.Widgets.Window is the base window class for all Singularity apps.\n\nIt provides:\n  Custom ToolBar title bar\n  Rounded corners (settable via GSettings)\n  Session state persistence (position & size)\n  Clamp to work area on map\n  set_content() + header suffix support\n\nThis window is itself a Singularity.Widgets.Window."), 0)
+    label.SetSelectable(true)
+    page.Column.Append(label)
+    page.Root.AsWidget()
+}
+
+fn buildToolbarDemo() sit.WidgetRef {
+    const page = newPage("ToolBar", 16, 16)
+    page.Column.Append(wrappedLabel(tr("ToolBar is used inside Singularity.Widgets.Window as the custom title bar.\nIt provides back/forward buttons, a title, and suffix widget slots.\n\nThis demo window itself uses a ToolBar look at the top."), 0))
+    page.Column.Append(startLabel(tr("ToolBar (standalone example):"), 12))
+    const bar = sinty.NewToolBar()
+    bar.Box.AddCssClass("card")
+    bar.SetTitle(tr("My Page"))
+    page.Column.Append(bar.Box)
+    page.Root.AsWidget()
+}

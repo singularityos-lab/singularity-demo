@@ -1,0 +1,39 @@
+package main
+
+import sinty
+import texts
+
+fn applicationId() String { "dev.sinty.demo" }
+
+fn activateCode() u64 { 1 }
+
+fn commandCode() u64 { 2 }
+
+fn windowClosedCode() u64 { 3 }
+
+fn runDemoApp(arguments texts.List) i32 {
+    const runtime = sinty.Start(applicationId(), "Singularity Demo")
+    const application = sinty.NewApplication(applicationId(), runtime.Emitter(), true, activateCode(), commandCode())
+    sinty.RunApplication($application, arguments, fn(application sinty.Application) i32 capture($runtime) {
+        serveDemo(runtime, application)
+    })
+}
+
+/// Opens a window at every activation and ends when the last one closes.
+fn serveDemo(runtime sinty.Runtime, application sinty.Application) i32 {
+    const emitter = runtime.Emitter()
+    var open = 0
+    while true {
+        const event = runtime.Next() else { return 0 }
+        if event.Code == activateCode() || event.Code == commandCode() {
+            const window = newDemoWindow(application, emitter)
+            window.Present()
+            open += 1
+        }
+        if event.Code == windowClosedCode() {
+            open -= 1
+            if open <= 0 return 0
+        }
+    }
+    0
+}

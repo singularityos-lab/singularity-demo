@@ -1,0 +1,658 @@
+package main
+
+import sinty
+import sinty.collections as col
+import sinty.i18n as i18n
+import sinty.keychain as keychain
+import sit
+import sit.gio as gio
+import std.format as format
+import std.text
+import texts
+
+struct demoNavigation {
+    list sit.ListBox
+    stack sit.Stack
+}
+
+struct openMenu {
+    menu Option<sinty.ContextMenu>
+}
+
+@threadlocal
+var demoMenu openMenu = openMenu { menu = .None }
+
+/// Builds the demo window with every widget page.
+fn newDemoWindow(application sinty.Application, emitter sinty.Emitter) sinty.AppWindow {
+    const window = sinty.NewAppWindowFor(application, tr("libsingularity Demo"), 1000, 680, emitter, windowClosedCode())
+    const sidebar = sinty.NewAppSidebar(220)
+    const list = sit.NewListBox()
+    list.SetVexpand(true)
+    list.SetSelectionMode(.Single)
+    list.AddCssClass("navigation-sidebar")
+    sidebar.Content.Append(list)
+    const content = sit.NewBox(.Vertical, 0)
+    content.SetHexpand(true)
+    content.SetVexpand(true)
+    const stack = sit.NewStack()
+    stack.SetHexpand(true)
+    stack.SetVexpand(true)
+    stack.SetTransitionType(.Crossfade)
+    content.Append(stack)
+    window.SetSidebar(sidebar.Root)
+    window.SetSidebarVisible(true)
+    window.SetContent(content)
+
+    const shown = window.Window
+    discard window.AddBubbleIcon("help-browser-symbolic", tr("Documentation"), fn() void capture(shown) {
+        sinty.Launch(shown, "https://github.com/singularityos-lab/libsingularity")
+    })
+    discard window.AddBubbleIcon("insert-link-symbolic", tr("View Source"), fn() void capture(shown) {
+        sinty.Launch(shown, "https://github.com/singularityos-lab/singularity-demo")
+    })
+
+    const navigation = demoNavigation { list = list stack = stack }
+    addGroup(navigation, "Welcome", "go-home-symbolic", buildWelcomePage(shown))
+    addGroup(navigation, "Controls", "input-mouse-symbolic", buildControls())
+    addGroup(navigation, "Preferences Rows", "preferences-system-symbolic", buildPreferenceRows())
+    addGroup(navigation, tr("PreferencesGroup"), "pane-list-symbolic", buildPreferencesGroup())
+    addGroup(navigation, "PreferencesPage", "document-properties-symbolic", buildPreferencesPage())
+    addGroup(navigation, "PreferencesWindow", "window-new-symbolic", buildPreferencesWindowDemo(shown))
+    addGroup(navigation, "Navigation", "go-next-symbolic", buildNavigation())
+    addGroup(navigation, "TabContainer", "folder-symbolic", buildTabContainer())
+    addGroup(navigation, "StatusPage", "dialog-information-symbolic", buildStatusPage())
+    addGroup(navigation, "Dialogs", "dialog-question-symbolic", buildDialogs(shown))
+    addGroup(navigation, "Visual / Charts", "x-office-spreadsheet-symbolic", buildVisual())
+    addGroup(navigation, "Chips", "starred-symbolic", buildChips(emitter))
+    addGroup(navigation, "HoverControls", "media-playback-start-symbolic", buildHoverControls())
+    addGroup(navigation, "Context Menu", "open-menu-symbolic", buildContextMenu())
+    addGroup(navigation, "Calendar Views", "x-office-calendar-symbolic", buildCalendar())
+    addGroup(navigation, "Toolbar", "insert-object-symbolic", buildToolbarDemo())
+    addGroup(navigation, "Window", "window-new-symbolic", buildWindowInfo())
+    addGroup(navigation, "Keyring Test", "dialog-password-symbolic", buildKeyringTest())
+    addGroup(navigation, "OverlaySearch", "system-search-symbolic", buildOverlaySearch())
+    addGroup(navigation, "Carousel", "pane-paged-symbolic", buildCarousel())
+    addGroup(navigation, "CircularProgress", "emblem-synchronizing-symbolic", buildCircularProgress())
+    addGroup(navigation, "ConfirmDialog", "dialog-warning-symbolic", buildConfirmDialog(shown))
+    addGroup(navigation, "ConfirmRow", "emblem-default-symbolic", buildConfirmRow())
+    addGroup(navigation, "BrowserPill", "web-browser-symbolic", buildBrowserPill())
+    addGroup(navigation, "SourceView", "text-x-script-symbolic", buildSourceView())
+    addGroup(navigation, "TabBar", "tab-new-symbolic", buildTabBar())
+    addGroup(navigation, "Color Schemes", "preferences-color-symbolic", buildColorSchemes())
+
+    match list.GetRowAtIndex(0) {
+        Some(row): list.SelectRow(row)
+        None: {}
+    }
+    discard list.OnRowSelected(fn(row sit.ListBoxRow) void capture(stack) {
+        const name = sinty.WidgetData(row, "page_name") else { return }
+        stack.SetVisibleChildName(name)
+    })
+    window
+}
+
+fn addGroup(navigation demoNavigation, label String, icon String, page sit.WidgetRef) void {
+    const key = texts.Lower(texts.Replace(texts.Replace(label, " ", "_"), "/", "_"))
+    const box = sit.NewBox(.Horizontal, 12)
+    box.SetMarginStart(12)
+    box.SetMarginEnd(12)
+    box.SetMarginTop(8)
+    box.SetMarginBottom(8)
+    const image = sit.NewImageFromIconName(icon)
+    image.SetPixelSize(20)
+    const title = sit.NewLabel(label)
+    title.SetHalign(.Start)
+    title.SetHexpand(true)
+    box.Append(image)
+    box.Append(title)
+    const row = sit.NewListBoxRow()
+    row.SetChild(box)
+    sinty.SetWidgetData(row, "page_name", key)
+    navigation.list.Append(row)
+    discard navigation.stack.AddNamed(page, key)
+}
+
+fn choices(first String, second String, third String) texts.List {
+    var list = texts.NewList()
+    list.Append(text.Copy(first))
+    list.Append(text.Copy(second))
+    list.Append(text.Copy(third))
+    list
+}
+
+fn buildPreferenceRows() sit.WidgetRef {
+    const page = newPage("Preference Rows", 8, 16)
+    const group = sinty.NewPreferencesGroup(tr("All Row Types"))
+    const simple = sinty.NewActionRow(tr("ActionRow"), tr("A simple non-interactive row"))
+    simple.SetIconName("folder-symbolic")
+    group.AddRow(simple.AsWidget())
+    group.AddRow(sinty.NewSwitchRow(tr("SwitchRow"), tr("Toggle something on or off"), true).AsWidget())
+    group.AddRow(sinty.NewSpinRow("SpinRow", "Pick a number", 1.0, 100.0, 1.0, 42.0).AsWidget())
+    group.AddRow(sinty.NewEntryRow("EntryRow", "").AsWidget())
+    group.AddRow(sinty.NewPasswordRow("PasswordRow", "").AsWidget())
+    group.AddRow(sinty.NewEmailRow("EmailRow").Row.AsWidget())
+    const expander = sinty.NewExpanderRow(tr("ExpanderRow"), tr("Click to expand"), "")
+    expander.AddRow(sinty.NewActionRow(tr("Child row 1"), "").AsWidget())
+    expander.AddRow(sinty.NewActionRow(tr("Child row 2"), "").AsWidget())
+    group.AddRow(expander.AsWidget())
+    group.AddRow(sinty.NewSelectionRow(tr("SelectionRow"), choices(tr("Option A"), tr("Option B"), tr("Option C")), tr("Option A")).AsWidget())
+    const searchable = sinty.NewSearchableExpanderRow(tr("SearchableExpanderRow"), tr("Search inside"), "")
+    searchable.List.Append(resultLabel(tr("Result 1")))
+    searchable.List.Append(resultLabel(tr("Result 2")))
+    group.AddRow(searchable.AsWidget())
+    page.Column.Append(group.AsWidget())
+    page.Root.AsWidget()
+}
+
+fn resultLabel(value String) sit.Label {
+    const label = sit.NewLabel(value)
+    label.SetMarginTop(6)
+    label.SetMarginBottom(6)
+    label
+}
+
+fn buildPreferencesPage() sit.WidgetRef {
+    const outer = sit.NewBox(.Vertical, 0)
+    outer.SetHexpand(true)
+    outer.SetValign(.Start)
+    pageMargins(outer, 0)
+    outer.Append(pageTitle("PreferencesPage", 16))
+    const inner = sinty.NewPreferencesPage()
+    outer.Append(pageScroller(inner.Box))
+
+    const first = sinty.NewPreferencesGroup(tr("Section One"))
+    first.AddRow(sinty.NewSwitchRow(tr("Enable feature"), "", true).AsWidget())
+    first.AddRow(sinty.NewSpinRow("Timeout", "Seconds before timeout", 1.0, 60.0, 1.0, 10.0).AsWidget())
+    inner.AppendGroup(first.AsWidget())
+    const second = sinty.NewPreferencesGroup(tr("Section Two"))
+    second.AddRow(sinty.NewSelectionRow(tr("Mode"), choices(tr("Fast"), tr("Balanced"), tr("Power Save")), tr("Balanced")).AsWidget())
+    second.AddRow(sinty.NewEntryRow("Custom value", "").AsWidget())
+    inner.AppendGroup(second.AsWidget())
+    pageScroller(outer).AsWidget()
+}
+
+fn buildPreferencesWindowDemo(parent sit.Window) sit.WidgetRef {
+    const page = newPage("PreferencesWindow", 16, 16)
+    page.Column.Append(wrappedLabel(tr("PreferencesWindow is a top-level Gtk.Window. Click the button to open it."), 0))
+    const button = suggestedButton(tr("Open PreferencesWindow"))
+    discard button.OnClicked(fn() void capture(parent) {
+        const group = sinty.NewPreferencesGroup(tr("Demo group"))
+        group.AddRow(sinty.NewSwitchRow(tr("Option A"), "", true).AsWidget())
+        group.AddRow(sinty.NewEntryRow("Some setting", "").AsWidget())
+        const inner = sinty.NewPreferencesPage()
+        inner.AppendGroup(group.AsWidget())
+        sinty.NewPreferencesWindow(.Some(parent), inner.Box, true).OpenDialog()
+    })
+    page.Column.Append(button)
+    page.Root.AsWidget()
+}
+
+fn buildTabContainer() sit.WidgetRef {
+    const box = sit.NewBox(.Vertical, 16)
+    pageMargins(box, 0)
+    box.Append(pageTitle("TabContainer", 16))
+    const container = sinty.NewTabContainer()
+    container.Box.SetHexpand(true)
+    container.Box.SetVexpand(true)
+    var index = 1
+    while index <= 3 {
+        const page = sit.NewBox(.Vertical, 0)
+        page.SetHalign(.Center)
+        page.SetValign(.Center)
+        const label = sit.NewLabel(i18n.Fill1(tr("Content of Tab %d"), number(index)))
+        label.AddCssClass("title-2")
+        page.Append(label)
+        container.AddTab(page, "Tab " + number(index))
+        index += 1
+    }
+    box.Append(container.Box)
+    box.AsWidget()
+}
+
+fn buildWelcomePage(window sit.Window) sit.WidgetRef {
+    const page = sinty.NewWelcomePage(applicationId(), tr("Singularity Demo"),
+        tr("Browse the sidebar to explore all available widgets.\nClick the actions below to see WelcomePage in action."))
+    page.Root.SetHexpand(true)
+    page.Root.SetVexpand(true)
+    page.AddAction("x-office-document", "Open Documentation", "View the full libsingularity API reference", fn() void capture(window) {
+        sinty.Launch(window, "https://github.com/singularityos-lab/libsingularity")
+    })
+    page.AddAction("text-html", "View Source", "Browse the demo app source code on GitHub", fn() void capture(window) {
+        sinty.Launch(window, "https://github.com/singularityos-lab/singularity-demo")
+    })
+    page.Root.AsWidget()
+}
+
+fn buildDialogs(window sit.Window) sit.WidgetRef {
+    const page = newPage("Dialogs", 16, 16)
+    page.Column.Append(wrappedLabel(tr("AppDialog is a lightweight modal window. Click below to open one."), 0))
+    const button = suggestedButton(tr("Open AppDialog"))
+    discard button.OnClicked(fn() void capture(window) {
+        const dialog = sinty.NewAppDialog(window, tr("Sample Dialog"), 400, true)
+        dialog.Window.SetDefaultSize(400, 500)
+        const label = sit.NewLabel(tr("This is an AppDialog.\nIt has a custom title bar and close button."))
+        label.SetWrap(true)
+        pageMargins(label, 24)
+        dialog.Content.Append(label)
+        dialog.OpenDialog()
+    })
+    page.Column.Append(button)
+    page.Column.Append(wrappedLabel(tr("ShellDialog is for shell-layer overlays (requires LayerShell context)."), 12))
+    page.Root.AsWidget()
+}
+
+fn buildVisual() sit.WidgetRef {
+    const page = newPage("Visual / Charts", 24, 16)
+    const spark = sinty.NewSparkLine(30, "")
+    spark.Area.SetSizeRequest(300, 60)
+    var index = 0
+    while index < 30 {
+        sinty.PushSpark(spark, f64.From(gio.RandomIntRange(10, 90)) / 100.0)
+        index += 1
+    }
+    const bar = sinty.NewMiniBar("")
+    bar.Widget.SetSizeRequest(300, 40)
+    bar.SetValue(0.65)
+
+    const group = sinty.NewPreferencesGroup(tr("Colour source"))
+    const custom = sinty.NewSwitchRow(tr("Use custom colour"), tr("Off = system accent"), false)
+    group.AddRow(custom.AsWidget())
+    const pickerRow = sinty.NewActionRow(tr("Custom colour"), tr("Pick a hue, charts repaint live"))
+    const picker = sinty.NewColorPickerButton(sinty.Rgba(1.0, 0.0, 0.0, 1.0))
+    picker.Button.SetValign(.Center)
+    pickerRow.AddSuffix(picker.Button)
+    pickerRow.Row.SetVisible(false)
+    group.AddRow(pickerRow.AsWidget())
+    custom.OnActiveChanged(fn() void capture(custom, pickerRow, picker, spark, bar) {
+        const on = custom.Active()
+        pickerRow.Row.SetVisible(on)
+        const hex = if on { sinty.ColorHex(picker.Color()) } else { "" }
+        sinty.SetSparkColor(spark, hex)
+        bar.SetColor(hex)
+    })
+    picker.OnColorChanged(fn(color sinty.Color) void capture(custom, spark, bar) {
+        if !custom.Active() return
+        const hex = sinty.ColorHex(color)
+        sinty.SetSparkColor(spark, hex)
+        bar.SetColor(hex)
+    })
+    page.Column.Append(group.AsWidget())
+    page.Column.Append(startLabel(tr("SparkLine:"), 0))
+    page.Column.Append(spark.Area)
+    page.Column.Append(startLabel(tr("MiniBar:"), 16))
+    page.Column.Append(bar.Widget)
+    page.Column.Append(startLabel(tr("Chip:"), 16))
+    const chips = sit.NewBox(.Horizontal, 8)
+    chips.Append(sinty.NewChip("Running", "media-playback-start-symbolic").Root)
+    chips.Append(sinty.NewChip("Idle", "").Root)
+    chips.Append(sinty.NewChip("Error", "dialog-error-symbolic").Root)
+    page.Column.Append(chips)
+    page.Root.AsWidget()
+}
+
+fn buildChips(emitter sinty.Emitter) sit.WidgetRef {
+    const page = newPage("Chips & ChipBar", 16, 16)
+    page.Column.Append(startLabel(tr("Chip (standalone):"), 0))
+    const row = sit.NewBox(.Horizontal, 8)
+    row.Append(sinty.NewChip("active", "Active").Root)
+    row.Append(sinty.NewChip("pending", "Pending").Root)
+    row.Append(sinty.NewChip("done", "Done").Root)
+    page.Column.Append(row)
+    page.Column.Append(startLabel(tr("ChipBar:"), 16))
+    const bar = sinty.NewChipBar(emitter, 0, 0, 0)
+    bar.SetReorderable(false)
+    bar.Root.SetHexpand(true)
+    bar.Add("alpha", "Alpha")
+    bar.Add("beta", "Beta")
+    bar.Add("gamma", "Gamma")
+    page.Column.Append(bar.Root)
+    page.Root.AsWidget()
+}
+
+fn buildHoverControls() sit.WidgetRef {
+    const page = newPage("HoverControls", 16, 16)
+    page.Column.Append(wrappedLabel(tr("HoverControls shows a toolbar overlay on mouse hover."), 0))
+    const controls = sinty.NewHoverControls()
+    controls.Root.SetSizeRequest(400, 200)
+    const inner = sit.NewBox(.Vertical, 0)
+    inner.SetHexpand(true)
+    inner.SetVexpand(true)
+    inner.SetHalign(.Center)
+    inner.SetValign(.Center)
+    const label = sit.NewLabel(tr("Hover over me"))
+    label.AddCssClass("title-2")
+    inner.Append(label)
+    controls.SetContent(inner)
+    const change = sit.NewButtonFromIconName("document-edit-symbolic")
+    change.SetTooltipText(tr("Edit"))
+    controls.Add(change)
+    const remove = sit.NewButtonFromIconName("user-trash-symbolic")
+    remove.SetTooltipText(tr("Delete"))
+    controls.Add(remove)
+    page.Column.Append(controls.Root)
+    page.Root.AsWidget()
+}
+
+fn buildContextMenu() sit.WidgetRef {
+    const page = newPage("ContextMenu", 16, 16)
+    page.Column.Append(wrappedLabel(tr("Right-click the button (or click it) to show a ContextMenu."), 0))
+    const button = sit.NewButtonWithLabel(tr("Show Context Menu"))
+    button.SetHalign(.Start)
+    discard button.OnClicked(fn() void capture(button) {
+        const menu = sinty.NewContextMenu(button)
+        menu.AddItem("New File", "document-new-symbolic", fn() void {})
+        menu.AddItem("Open", "folder-open-symbolic", fn() void {})
+        menu.AddSeparator()
+        menu.AddItem("Delete", "user-trash-symbolic", fn() void {})
+        discard menu.Popover.OnClosed(fn() void {
+            const closed = demoMenu.Edit(fn(&held openMenu) Option<sinty.ContextMenu> { replace held.menu with .None })
+            match closed {
+                Some(found): found.Popover.Unparent()
+                None: {}
+            }
+        })
+        menu.Popup()
+        var pending Option<sinty.ContextMenu> = .Some(menu)
+        demoMenu.Edit(fn(&held openMenu) void capture(&pending) { held.menu = replace pending with .None })
+    })
+    page.Column.Append(button)
+    page.Root.AsWidget()
+}
+
+fn buildCalendar() sit.WidgetRef {
+    const page = newPage("Calendar Views", 24, 16)
+    page.Column.Append(startLabel(tr("CalendarNavPicker:"), 0))
+    page.Column.Append(sinty.NewCalendarNavPicker().Root)
+    page.Column.Append(startLabel(tr("CalendarMonthView:"), 16))
+    const note = startLabel(tr("(requires CalendarManager available in shell context)"), 0)
+    note.AddCssClass("dim-label")
+    page.Column.Append(note)
+    page.Root.AsWidget()
+}
+
+fn keyringKey(origin String, user String) keychain.SecretKey {
+    var attributes = texts.NewList()
+    attributes.Append("service")
+    attributes.Append(text.Copy(origin))
+    attributes.Append("username")
+    attributes.Append(text.Copy(user))
+    keychain.SecretKey { Schema = "dev.sinty.demo.test" Attributes = attributes }
+}
+
+fn keyringLog(pane sit.TextView, line String) void {
+    const buffer = pane.GetBuffer()
+    sit.TextBufferInsertAt(buffer, sit.TextBufferEndIter(buffer), line + "\n")
+    sit.TextBufferPlaceCursor(buffer, sit.TextBufferEndIter(buffer))
+    pane.ScrollToMark(buffer.GetInsert(), 0.0, true, 0.0, 0.0)
+}
+
+fn buildKeyringTest() sit.WidgetRef {
+    const page = newPage("Keyring Test", 16, 16)
+    page.Column.Append(wrappedLabel(tr("Talks to the org.freedesktop.Secret daemon on the session bus. With singularity-keyring running the first call shows the passphrase dialog; subsequent operations succeed silently."), 0))
+    const form = sinty.NewPreferencesGroup(tr("Test entry"))
+    const origin = sinty.NewEntryRow("Service", "")
+    const user = sinty.NewEntryRow("Username", "")
+    const secret = sinty.NewPasswordRow("Secret", "")
+    form.AddRow(origin.AsWidget())
+    form.AddRow(user.AsWidget())
+    form.AddRow(secret.AsWidget())
+    origin.SetText("sinty.demo")
+    user.SetText(gio.GetUserName())
+    page.Column.Append(form.AsWidget())
+
+    const buttons = sit.NewBox(.Horizontal, 8)
+    buttons.SetMarginTop(4)
+    const store = sit.NewButtonWithLabel(tr("Store"))
+    store.AddCssClass("suggested-action")
+    const lookup = sit.NewButtonWithLabel(tr("Lookup"))
+    const clear = sit.NewButtonWithLabel(tr("Delete"))
+    const list = sit.NewButtonWithLabel(tr("List Collections"))
+    buttons.Append(store)
+    buttons.Append(lookup)
+    buttons.Append(clear)
+    buttons.Append(list)
+    page.Column.Append(buttons)
+
+    const log = sit.NewTextView()
+    log.SetEditable(false)
+    log.SetMonospace(true)
+    log.SetWrapMode(.WordChar)
+    const scroller = sit.NewScrolledWindow()
+    scroller.SetChild(log)
+    scroller.SetSizeRequest(-1, 220)
+    scroller.AddCssClass("card")
+    page.Column.Append(scroller)
+
+    discard store.OnClicked(fn() void capture(origin, user, secret, log) {
+        const name = origin.Text()
+        const account = user.Text()
+        keychain.SaveSecret(keyringKey(name, account), "Demo entry (" + name + " / " + account + ")", secret.Text(),
+            fn(result Result<void, String>) void capture($name, $account, log) {
+                match result {
+                    Ok: keyringLog(log, "STORE ok: " + name + " / " + account)
+                    Err(problem): keyringLog(log, "STORE failed: " + problem)
+                }
+            })
+    })
+    discard lookup.OnClicked(fn() void capture(origin, user, log) {
+        const name = origin.Text()
+        const account = user.Text()
+        keychain.FetchSecret(keyringKey(name, account), fn(result Result<Option<String>, String>) void capture($name, $account, log) {
+            match result {
+                Ok(found): {
+                    match found {
+                        Some(value): keyringLog(log, "LOOKUP ok: " + name + " / " + account + " -> \"" + value + "\"")
+                        None: keyringLog(log, "LOOKUP: no entry for " + name + " / " + account)
+                    }
+                }
+                Err(problem): keyringLog(log, "LOOKUP failed: " + problem)
+            }
+        })
+    })
+    discard clear.OnClicked(fn() void capture(origin, user, log) {
+        keychain.RemoveSecret(keyringKey(origin.Text(), user.Text()), fn(result Result<bool, String>) void capture(log) {
+            match result {
+                Ok(removed): keyringLog(log, "DELETE: " + (if removed { "removed" } else { "no entry" }))
+                Err(problem): keyringLog(log, "DELETE failed: " + problem)
+            }
+        })
+    })
+    discard list.OnClicked(fn() void capture(log) {
+        keychain.ListSecretCollections(fn(result Result<col.Vec<keychain.SecretCollection>, String>) void capture(log) {
+            match result {
+                Ok(collections): keyringLog(log, collectionsText(collections))
+                Err(problem): keyringLog(log, "LIST failed: " + problem)
+            }
+        })
+    })
+    page.Root.AsWidget()
+}
+
+fn collectionsText(collections col.Vec<keychain.SecretCollection>) String {
+    var shown = "Collections (" + number(collections.Len()) + "):\n"
+    collections.Each(fn(index i32, entry keychain.SecretCollection) void capture(&shown) {
+        discard index
+        shown = shown + "  - " + entry.Label + (if entry.Locked { "  [locked]\n" } else { "  [unlocked]\n" })
+    })
+    shown
+}
+
+fn overlayItem(id String, icon String, title String, subtitle String, hotkey String) sinty.OverlaySearchItem {
+    sinty.OverlaySearchItem {
+        Id = text.Copy(id) IconName = text.Copy(icon) Title = text.Copy(title) Subtitle = text.Copy(subtitle)
+        Hotkey = text.Copy(hotkey) Category = ""
+    }
+}
+
+fn buildOverlaySearch() sit.WidgetRef {
+    const page = newPage("OverlaySearch", 16, 16)
+    page.Column.Append(wrappedLabel(tr("Click the button: a centered top-anchored card opens with a search entry and list of items. Filtering is on title+subtitle substring."), 0))
+    const button = suggestedButton(tr("Open palette"))
+    page.Column.Append(button)
+    const search = sinty.NewOverlaySearch()
+    search.SetPlaceholder("Type a command…")
+    search.SetItems([
+        overlayItem("new", "document-new-symbolic", "New File", "Create a blank document", ""),
+        overlayItem("open", "document-open-symbolic", "Open…", "Open from disk", "Ctrl+O"),
+        overlayItem("save", "document-save-symbolic", "Save", "Save current file", "Ctrl+S"),
+        overlayItem("quit", "application-exit-symbolic", "Quit", "Close the app", "Ctrl+Q")
+    ])
+    search.OnCloseRequested(fn() void capture(search) { search.Close() })
+    search.OnItemActivated(fn(id String) void capture(search) {
+        discard id
+        search.Close()
+    })
+    discard button.OnClicked(fn() void capture(search) { search.Open("") })
+    const overlay = sit.NewOverlay()
+    overlay.SetChild(page.Root)
+    overlay.AddOverlay(search.Root)
+    overlay.AsWidget()
+}
+
+fn buildCarousel() sit.WidgetRef {
+    const page = newPage("Carousel", 16, 16)
+    const carousel = sinty.NewCarousel()
+    carousel.Root.SetSizeRequest(-1, 240)
+    const hues = ["#E36464", "#64C4E3", "#A2E364", "#E3C264"]
+    var index = 0
+    for hue in hues {
+        const slide = sit.NewBox(.Vertical, 0)
+        slide.SetHexpand(true)
+        slide.SetVexpand(true)
+        slide.SetHalign(.Fill)
+        slide.SetValign(.Fill)
+        const label = sit.NewLabel(i18n.Fill1(tr("Page %d"), number(index + 1)))
+        label.AddCssClass("title-1")
+        slide.Append(label)
+        const name = "carousel-demo-" + number(index)
+        const css = sit.NewCssProvider()
+        css.LoadFromString("." + name + " { background-color: " + hue + "; border-radius: 12px; padding: 24px; color: white; }")
+        slide.AddCssClass(name)
+        slide.AddStyleProvider(css, 600)
+        carousel.AppendPage(slide)
+        index += 1
+    }
+    page.Column.Append(carousel.Root)
+    const controls = sit.NewBox(.Horizontal, 8)
+    controls.SetMarginTop(8)
+    const previous = sit.NewButtonFromIconName("go-previous-symbolic")
+    const next = sit.NewButtonFromIconName("go-next-symbolic")
+    discard previous.OnClicked(fn() void capture(carousel) {
+        const at = carousel.Position()
+        carousel.ScrollToIndex(if at == 0 { carousel.PageCount() - 1 } else { at - 1 }, true)
+    })
+    discard next.OnClicked(fn() void capture(carousel) {
+        carousel.ScrollToIndex((carousel.Position() + 1) % carousel.PageCount(), true)
+    })
+    controls.Append(previous)
+    controls.Append(next)
+    page.Column.Append(controls)
+    page.Root.AsWidget()
+}
+
+fn buildCircularProgress() sit.WidgetRef {
+    const page = newPage("CircularProgress", 16, 16)
+    const row = sit.NewBox(.Horizontal, 24)
+    row.SetHalign(.Start)
+    for percent in [25, 50, 75, 100] {
+        const ring = sinty.NewCircularProgress(72)
+        ring.SetFraction(f64.From(percent) / 100.0)
+        ring.SetLabel(number(percent) + "%")
+        row.Append(ring.Widget)
+    }
+    page.Column.Append(row)
+    page.Root.AsWidget()
+}
+
+fn buildConfirmDialog(window sit.Window) sit.WidgetRef {
+    const page = newPage("ConfirmDialog", 16, 16)
+    page.Column.Append(wrappedLabel(tr("ConfirmDialog: title + icon + description + primary/secondary actions."), 0))
+    const button = suggestedButton(tr("Open ConfirmDialog"))
+    discard button.OnClicked(fn() void capture(window) {
+        const dialog = sinty.NewConfirmDialog(window, "Delete this file?", "dialog-warning-symbolic", "This action cannot be undone.",
+            "Delete", .Destructive)
+        dialog.SetSecondary("Cancel", .Default)
+        dialog.OnResponse(fn(response sinty.ConfirmResponse) void {
+            const name = match response {
+                Primary: "PRIMARY"
+                Secondary: "SECONDARY"
+                Cancel: "CANCEL"
+            }
+            sit.Message("", "ConfirmDialog response: " + name)
+        })
+        dialog.Present()
+    })
+    page.Column.Append(button)
+    page.Root.AsWidget()
+}
+
+fn buildConfirmRow() sit.WidgetRef {
+    const page = newPage("ConfirmRow", 16, 16)
+    const group = sinty.NewPreferencesGroup(tr("Danger zone"))
+    group.AddRow(sinty.NewConfirmRow("Reset settings", "Click then confirm to wipe everything", "edit-clear-symbolic").Action.AsWidget())
+    page.Column.Append(group.AsWidget())
+    page.Root.AsWidget()
+}
+
+fn buildBrowserPill() sit.WidgetRef {
+    const page = newPage("BrowserPill", 16, 16)
+    const pill = sinty.NewBrowserPill()
+    pill.UpdateFromUri("https://example.com/some/path")
+    pill.Root.SetHalign(.Start)
+    page.Column.Append(pill.Root)
+    page.Root.AsWidget()
+}
+
+fn buildSourceView() sit.WidgetRef {
+    const page = newPage("SourceView", 16, 16)
+    const source = sinty.NewSourceView()
+    source.Buffer().SetText("// Singularity SourceView\n// Monospace, accent caret, accent selection.\n\nfn main() {\n    println(\"hello\");\n}", -1)
+    source.View.SetSizeRequest(-1, 240)
+    source.View.SetTopMargin(12)
+    const scroller = sit.NewScrolledWindow()
+    scroller.SetChild(source.View)
+    scroller.SetHexpand(true)
+    scroller.SetVexpand(true)
+    scroller.AddCssClass("card")
+    scroller.SetSizeRequest(-1, 260)
+    page.Column.Append(scroller)
+    page.Root.AsWidget()
+}
+
+fn buildTabBar() sit.WidgetRef {
+    const page = newPage("TabBar", 16, 16)
+    const notebook = sit.NewNotebook()
+    for name in ["Home", "Inbox", "Send"] {
+        const label = sit.NewLabel(tr("Content of ") + name)
+        label.SetMarginTop(12)
+        discard notebook.AppendPage(label, sit.NewLabel(name))
+    }
+    page.Column.Append(sinty.NewTabBar(notebook).Box)
+    page.Column.Append(notebook)
+    page.Root.AsWidget()
+}
+
+fn demoTheme(id String, name String, background String, foreground String, palette [String]) sinty.TerminalTheme {
+    var colors = texts.NewList()
+    for color in palette { colors.Append(text.Copy(color)) }
+    sinty.TerminalTheme {
+        Id = text.Copy(id) Name = text.Copy(name) Background = text.Copy(background) Foreground = text.Copy(foreground) Palette = colors
+    }
+}
+
+fn buildColorSchemes() sit.WidgetRef {
+    const page = newPage("Color Schemes", 16, 16)
+    var themes = col.NewVec<sinty.TerminalTheme>()
+    themes.Push(demoTheme("dracula", "Dracula", "#282a36", "#f8f8f2",
+        ["#000000", "#ff5555", "#50fa7b", "#f1fa8c", "#bd93f9", "#ff79c6", "#8be9fd", "#bbbbbb"]))
+    themes.Push(demoTheme("nord", "Nord", "#2e3440", "#d8dee9",
+        ["#3b4252", "#bf616a", "#a3be8c", "#ebcb8b", "#81a1c1", "#b48ead", "#88c0d0", "#e5e9f0"]))
+    themes.Push(demoTheme("onedark", "One Dark", "#282c34", "#abb2bf",
+        ["#000000", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd", "#56b6c2", "#abb2bf"]))
+    const group = sinty.NewPreferencesGroup(tr("Editor theme"))
+    group.AddRow(sinty.NewColorSchemeRow("Scheme", themes, "nord").Row.AsWidget())
+    page.Column.Append(group.AsWidget())
+    page.Root.AsWidget()
+}
+
+fn number(value i32) String { format.I64(i64.From(value)) }
