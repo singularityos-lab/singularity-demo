@@ -347,7 +347,10 @@ fn buildContextMenu() sit.WidgetRef {
         discard menu.Popover.OnClosed(fn() void {
             const closed = demoMenu.Edit(fn(&held openMenu) Option<sinty.ContextMenu> { replace held.menu with .None })
             match closed {
-                Some(found): found.Popover.Unparent()
+                Some(found): {
+                    found.Popover.Unparent()
+                    sit.ReleaseWidget(found.Popover)
+                }
                 None: {}
             }
         })
