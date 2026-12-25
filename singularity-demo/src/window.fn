@@ -158,7 +158,7 @@ fn buildPreferencesPage() sit.WidgetRef {
     pageMargins(outer, 0)
     outer.Append(pageTitle("PreferencesPage", 16))
     const inner = sinty.NewPreferencesPage()
-    outer.Append(pageScroller(inner.Box))
+    outer.Append(inner.Box)
 
     const first = sinty.NewPreferencesGroup(tr("Section One"))
     first.AddRow(sinty.NewSwitchRow(tr("Enable feature"), "", true).AsWidget())
@@ -283,9 +283,9 @@ fn buildVisual() sit.WidgetRef {
     page.Column.Append(bar.Widget)
     page.Column.Append(startLabel(tr("Chip:"), 16))
     const chips = sit.NewBox(.Horizontal, 8)
-    chips.Append(sinty.NewChip("Running", "media-playback-start-symbolic").Root)
-    chips.Append(sinty.NewChip("Idle", "").Root)
-    chips.Append(sinty.NewChip("Error", "dialog-error-symbolic").Root)
+    chips.Append(sinty.NewChip("running", "Running").Root)
+    chips.Append(sinty.NewChip("idle", "Idle").Root)
+    chips.Append(sinty.NewChip("error", "Error").Root)
     page.Column.Append(chips)
     page.Root.AsWidget()
 }

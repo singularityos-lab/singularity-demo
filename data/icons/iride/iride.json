@@ -1,0 +1,24 @@
+{
+ "format": 1,
+ "canvas": [
+  470,
+  470
+ ],
+ "box": [
+  0,
+  0,
+  470,
+  470
+ ],
+ "stack": [
+  {
+   "layer": "layers/000.svg"
+  },
+  {
+   "layer": "layers/001.svg"
+  },
+  {
+   "layer": "layers/002.svg"
+  }
+ ]
+}
