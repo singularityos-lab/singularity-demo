@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Singularity Demo
+Name=Sinty Demo
 Comment=libsingularity widget showcase
 Exec=singularity-demo
 Icon=dev.sinty.demo
