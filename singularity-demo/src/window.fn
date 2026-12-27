@@ -24,7 +24,7 @@ var demoMenu openMenu = openMenu { menu = .None }
 
 /// Builds the demo window with every widget page.
 fn newDemoWindow(application sinty.Application, emitter sinty.Emitter) sinty.AppWindow {
-    const window = sinty.NewAppWindowFor(application, tr("libsingularity Demo"), 1000, 680, emitter, windowClosedCode())
+    const window = sinty.NewAppWindowFor(application, tr("Sinty Demo"), 1000, 680, emitter, windowClosedCode())
     const sidebar = sinty.NewAppSidebar(220)
     const list = sit.NewListBox()
     list.SetVexpand(true)
@@ -45,7 +45,7 @@ fn newDemoWindow(application sinty.Application, emitter sinty.Emitter) sinty.App
 
     const shown = window.Window
     discard window.AddBubbleIcon("help-browser-symbolic", tr("Documentation"), fn() void capture(shown) {
-        sinty.Launch(shown, "https://github.com/singularityos-lab/libsingularity")
+        sinty.Launch(shown, "https://github.com/singularityos-lab/libsinty")
     })
     discard window.AddBubbleIcon("insert-link-symbolic", tr("View Source"), fn() void capture(shown) {
         sinty.Launch(shown, "https://github.com/singularityos-lab/singularity-demo")
@@ -210,12 +210,12 @@ fn buildTabContainer() sit.WidgetRef {
 }
 
 fn buildWelcomePage(window sit.Window) sit.WidgetRef {
-    const page = sinty.NewWelcomePage(applicationId(), tr("Singularity Demo"),
+    const page = sinty.NewWelcomePage(applicationId(), tr("Sinty Demo"),
         tr("Browse the sidebar to explore all available widgets.\nClick the actions below to see WelcomePage in action."))
     page.Root.SetHexpand(true)
     page.Root.SetVexpand(true)
-    page.AddAction("x-office-document", "Open Documentation", "View the full libsingularity API reference", fn() void capture(window) {
-        sinty.Launch(window, "https://github.com/singularityos-lab/libsingularity")
+    page.AddAction("x-office-document", "Open Documentation", "View the full libsinty API reference", fn() void capture(window) {
+        sinty.Launch(window, "https://github.com/singularityos-lab/libsinty")
     })
     page.AddAction("text-html", "View Source", "Browse the demo app source code on GitHub", fn() void capture(window) {
         sinty.Launch(window, "https://github.com/singularityos-lab/singularity-demo")
@@ -609,7 +609,7 @@ fn buildBrowserPill() sit.WidgetRef {
 fn buildSourceView() sit.WidgetRef {
     const page = newPage("SourceView", 16, 16)
     const source = sinty.NewSourceView()
-    source.Buffer().SetText("// Singularity SourceView\n// Monospace, accent caret, accent selection.\n\nfn main() {\n    println(\"hello\");\n}", -1)
+    source.Buffer().SetText("// Sinty SourceView\n// Monospace, accent caret, accent selection.\n\nfn main() {\n    println(\"hello\");\n}", -1)
     source.View.SetSizeRequest(-1, 240)
     source.View.SetTopMargin(12)
     const scroller = sit.NewScrolledWindow()

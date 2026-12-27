@@ -12,7 +12,7 @@ fn commandCode() u64 { 2 }
 fn windowClosedCode() u64 { 3 }
 
 fn runDemoApp(arguments texts.List) i32 {
-    const runtime = sinty.Start(applicationId(), "Singularity Demo")
+    const runtime = sinty.Start(applicationId(), "Sinty Demo")
     const application = sinty.NewApplication(applicationId(), runtime.Emitter(), true, activateCode(), commandCode())
     sinty.RunApplication($application, arguments, fn(application sinty.Application) i32 capture($runtime) {
         serveDemo(runtime, application)

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Sinty Demo
-Comment=libsingularity widget showcase
+Comment=Every widget of the Sinty toolkit in one window
 Exec=singularity-demo
 Icon=dev.sinty.demo
 Terminal=false

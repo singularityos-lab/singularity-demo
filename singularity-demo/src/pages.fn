@@ -126,8 +126,8 @@ fn buildStatusPage() sit.WidgetRef {
 }
 
 fn buildWindowInfo() sit.WidgetRef {
-    const page = newPage("Singularity.Widgets.Window", 16, 16)
-    const label = wrappedLabel(tr("Singularity.Widgets.Window is the base window class for all Singularity apps.\n\nIt provides:\n  Custom ToolBar title bar\n  Rounded corners (settable via GSettings)\n  Session state persistence (position & size)\n  Clamp to work area on map\n  set_content() + header suffix support\n\nThis window is itself a Singularity.Widgets.Window."), 0)
+    const page = newPage("sinty.Window", 16, 16)
+    const label = wrappedLabel(tr("sinty.Window is the base window class for all Sinty apps.\n\nIt provides:\n  Custom ToolBar title bar\n  Rounded corners (settable via GSettings)\n  Session state persistence (position & size)\n  Clamp to work area on map\n  SetContent and header suffix support\n\nThis window is itself a sinty.Window."), 0)
     label.SetSelectable(true)
     page.Column.Append(label)
     page.Root.AsWidget()
@@ -135,7 +135,7 @@ fn buildWindowInfo() sit.WidgetRef {
 
 fn buildToolbarDemo() sit.WidgetRef {
     const page = newPage("ToolBar", 16, 16)
-    page.Column.Append(wrappedLabel(tr("ToolBar is used inside Singularity.Widgets.Window as the custom title bar.\nIt provides back/forward buttons, a title, and suffix widget slots.\n\nThis demo window itself uses a ToolBar look at the top."), 0))
+    page.Column.Append(wrappedLabel(tr("ToolBar is used inside sinty.Window as the custom title bar.\nIt provides back/forward buttons, a title, and suffix widget slots.\n\nThis demo window itself uses a ToolBar look at the top."), 0))
     page.Column.Append(startLabel(tr("ToolBar (standalone example):"), 12))
     const bar = sinty.NewToolBar()
     bar.Box.AddCssClass("card")
