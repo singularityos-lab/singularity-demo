@@ -1,5 +1,5 @@
 ---
-title: Singularity Demo
+title: Sinty Demo
 description: Every widget of the toolkit in one window.
 ---
 
